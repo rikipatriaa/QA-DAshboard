@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Footwear QA Control Room</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Standalone -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- PapaParse for CSV Google Sheet -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bgMain: '#0a0d14',
+                        sidebarBg: '#121623',
+                        cardBg: '#141a29',
+                        cardBorder: '#1e2638',
+                        accentCyan: '#00f2fe',
+                        accentPurple: '#8b5cf6',
+                        accentPink: '#ec4899',
+                        accentYellow: '#f59e0b',
+                        accentGreen: '#10b981',
+                        accentRed: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0d14;
+            color: #cbd5e1;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .dashboard-card {
+            background: rgba(20, 26, 41, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid #1e2638;
+            border-radius: 0.75rem;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0d14; }
+        ::-webkit-scrollbar-thumb { background: #1e2638; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+        const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1rPg2ysnRO5fJPW5SsYP0inm_b_7m3yIyy5fSGoUKyq8/gviz/tq?tqx=out:csv&sheet=database";
+
+        function Dashboard() {
+            const [data, setData] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [searchQuery, setSearchQuery] = useState('');
+
+            useEffect(() => {
+                Papa.parse(GOOGLE_SHEET_CSV_URL, {
+                    download: true,
+                    header: true,
+                    dynamicTyping: true,
+                    skipEmptyLines: true,
+                    complete: (res) => {
+                        setData(res.data || []);
+                        setLoading(false);
+                    },
+                    error: () => setLoading(false)
+                });
+            }, []);
+
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [data, loading]);
+
+            const exportCSV = () => {
+                const csv = Papa.unparse(data);
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.setAttribute("download", "inspection_data.csv");
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            if (loading) {
+                return (
+                    <div className="flex items-center justify-center min-h-screen text-accentCyan font-mono">
+                        <div className="flex flex-col items-center gap-3">
+                            <div className="w-10 h-10 border-4 border-accentCyan border-t-transparent rounded-full animate-spin"></div>
+                            <span>Memuat Dashboard & Data Google Sheet...</span>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="flex flex-col lg:flex-row min-h-screen">
+                    {/* LEFT SIDEBAR FILTERS */}
+                    <aside className="w-full lg:w-64 bg-sidebarBg p-4 border-r border-cardBorder flex flex-col gap-5 shrink-0">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-gradient-to-tr from-accentCyan to-accentPurple rounded-xl text-white">
+                                <i data-lucide="shield-check" className="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-white text-sm leading-tight">Footwear QA<br/>Control Room</h1>
+                                <p className="text-[10px] text-slate-400">PRODUCTION & INSPECTION</p>
+                            </div>
+                        </div>
+
+                        <div className="p-2.5 rounded-lg bg-cardBg border border-cardBorder flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-accentGreen animate-pulse"></span>
+                                <span className="text-xs text-slate-300 font-semibold">LIVE SYNC</span>
+                            </div>
+                            <span className="text-[10px] text-slate-500">diperbarui 23.44.13</span>
+                        </div>
+
+                        <div className="space-y-3 text-xs">
+                            <div className="flex justify-between items-center text-slate-400 font-semibold">
+                                <span>FILTER</span>
+                                <button className="text-[11px] text-accentCyan">Reset semua</button>
+                            </div>
+
+                            <div>
+                                <label className="text-slate-400 block mb-1">Factory</label>
+                                <select className="w-full bg-cardBg border border-cardBorder rounded-lg p-2 text-slate-200">
+                                    <option>Semua factory</option>
+                                    <option>Factory A</option>
+                                    <option>Factory B</option>
+                                </select>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label className="text-slate-400 block mb-1">Month</label>
+                                    <select className="w-full bg-cardBg border border-cardBorder rounded-lg p-2 text-slate-200">
+                                        <option>Semua</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="text-slate-400 block mb-1">Years</label>
+                                    <select className="w-full bg-cardBg border border-cardBorder rounded-lg p-2 text-slate-200">
+                                        <option>Semua</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="text-slate-400 block mb-1">Model / Style</label>
+                                <select className="w-full bg-cardBg border border-cardBorder rounded-lg p-2 text-slate-200">
+                                    <option>Semua model</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="text-slate-400 block mb-1">XFD range</label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <input type="text" placeholder="dd/mm/yyyy" className="w-full bg-cardBg border border-cardBorder rounded-lg p-1.5 text-[11px] text-slate-200"/>
+                                    <input type="text" placeholder="dd/mm/yyyy" className="w-full bg-cardBg border border-cardBorder rounded-lg p-1.5 text-[11px] text-slate-200"/>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 border-t border-cardBorder">
+                                <span className="text-slate-400 font-semibold block mb-2">FILTER LANJUTAN</span>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label className="text-slate-400 block mb-1">Line</label>
+                                        <select className="w-full bg-cardBg border border-cardBorder rounded-lg p-2 text-slate-200"><option>Semua</option></select>
+                                    </div>
+                                    <div>
+                                        <label className="text-slate-400 block mb-1">Region</label>
+                                        <select className="w-full bg-cardBg border border-cardBorder rounded-lg p-2 text-slate-200"><option>Semua</option></select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="text-slate-400 block mb-1">Market</label>
+                                <select className="w-full bg-cardBg border border-cardBorder rounded-lg p-2 text-slate-200"><option>Semua market</option></select>
+                            </div>
+
+                            <div>
+                                <label className="text-slate-400 block mb-1">Inspector</label>
+                                <div className="flex gap-2">
+                                    <button className="flex-1 py-1.5 bg-cardBg border border-cardBorder rounded-lg text-slate-300">C</button>
+                                    <button className="flex-1 py-1.5 bg-cardBg border border-cardBorder rounded-lg text-slate-300">O</button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="text-slate-400 block mb-1">FI Result</label>
+                                <div className="flex gap-2">
+                                    <button className="flex-1 py-1 bg-cardBg border border-cardBorder rounded text-rose-400">FAIL</button>
+                                    <button className="flex-1 py-1 bg-cardBg border border-cardBorder rounded text-emerald-400">PASS</button>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+
+                    {/* MAIN DASHBOARD CONTENT */}
+                    <main className="flex-1 p-4 md:p-6 space-y-6 overflow-x-hidden">
+                        
+                        {/* SECTION 1: TOP 4 METRIC CARDS */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            {/* Card 1 */}
+                            <div className="dashboard-card p-4 flex flex-col justify-between">
+                                <div className="flex justify-between">
+                                    <div>
+                                        <p className="text-[11px] text-slate-400 uppercase tracking-wider">ORDER & INVENTORY</p>
+                                        <p className="text-xs text-slate-500">Total quantity order vs stok siap</p>
+                                        <h2 className="text-2xl font-bold text-white font-mono mt-2">103.811 <span className="text-xs font-normal text-slate-400">prs</span></h2>
+                                    </div>
+                                    <div className="p-2 bg-indigo-500/10 text-indigo-400 rounded-lg h-fit">
+                                        <i data-lucide="layers" className="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden my-3">
+                                    <div className="bg-gradient-to-r from-accentCyan to-accentPurple h-full w-[85%]"></div>
+                                </div>
+                                <div className="flex justify-between text-xs">
+                                    <div><span className="text-slate-400">TOTAL INVENTORY</span><p className="font-bold text-accentCyan">89.071</p></div>
+                                    <div className="text-right"><span className="text-slate-400">FULFILLMENT</span><p className="font-bold text-amber-400">85,8%</p></div>
+                                </div>
+                            </div>
+
+                            {/* Card 2 */}
+                            <div className="dashboard-card p-4 flex flex-col justify-between">
+                                <div className="flex justify-between">
+                                    <div>
+                                        <p className="text-[11px] text-slate-400 uppercase tracking-wider">BALANCE & PROGRESS</p>
+                                        <p className="text-xs text-slate-500">Sisa produksi belum masuk gudang</p>
+                                        <h2 className="text-2xl font-bold text-amber-400 font-mono mt-2">14.740 <span className="text-xs font-normal text-slate-400">prs</span></h2>
+                                    </div>
+                                    <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg h-fit">
+                                        <i data-lucide="sun" className="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div className="flex justify-center my-2">
+                                    <div className="relative w-24 h-12 flex items-end justify-center overflow-hidden">
+                                        <div className="w-24 h-24 border-8 border-slate-800 border-t-amber-400 border-r-amber-400 rounded-full rotate-[135deg]"></div>
+                                        <span className="absolute bottom-0 text-lg font-bold text-white">86%</span>
+                                    </div>
+                                </div>
+                                <p className="text-[10px] text-center text-slate-400">average percentage</p>
+                            </div>
+
+                            {/* Card 3 */}
+                            <div className="dashboard-card p-4 flex flex-col justify-between">
+                                <div className="flex justify-between">
+                                    <div>
+                                        <p className="text-[11px] text-slate-400 uppercase tracking-wider">PO INSPECTED</p>
+                                        <p className="text-xs text-slate-500">Distribusi per region</p>
+                                        <h2 className="text-2xl font-bold text-white font-mono mt-2">25 <span className="text-xs font-normal text-slate-400">PO</span></h2>
+                                    </div>
+                                    <div className="p-2 bg-cyan-500/10 text-accentCyan rounded-lg h-fit">
+                                        <i data-lucide="search" className="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex my-3">
+                                    <div className="bg-accentPurple h-full w-[60%]"></div>
+                                    <div className="bg-accentCyan h-full w-[40%]"></div>
+                                </div>
+                                <div className="flex justify-between text-[11px]">
+                                    <span className="text-slate-400">• Region AA · 15 PO</span>
+                                    <span className="text-slate-400">• Region BB · 10 PO</span>
+                                </div>
+                            </div>
+
+                            {/* Card 4 */}
+                            <div className="dashboard-card p-4 flex flex-col justify-between">
+                                <div className="flex justify-between">
+                                    <div>
+                                        <p className="text-[11px] text-slate-400 uppercase tracking-wider">FINAL INSPECTION VERDICT</p>
+                                        <p className="text-xs text-slate-500">PO pass vs reject</p>
+                                    </div>
+                                    <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg h-fit">
+                                        <i data-lucide="check-circle" className="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-4 my-2">
+                                    <div className="w-16 h-16 rounded-full border-4 border-emerald-400 border-t-rose-500 flex items-center justify-center font-bold text-white text-sm">
+                                        76%
+                                    </div>
+                                    <div className="text-xs space-y-1">
+                                        <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-emerald-400"></span><span className="text-slate-300">PO PASS: <b>19</b> (76%)</span></div>
+                                        <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-rose-500"></span><span className="text-slate-300">PO REJECT: <b>6</b> (24%)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* SECTION 2: PASS RATE CHART & TOP 3 ISSUES */}
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {/* Pass Rate Line Chart */}
+                            <div className="lg:col-span-2 dashboard-card p-5">
+                                <div className="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h3 className="font-bold text-white text-sm">Pass Rate</h3>
+                                        <p className="text-xs text-slate-400">Rata-rata pass rate per tanggal XFD dibanding target mutu.</p>
+                                    </div>
+                                    <select className="bg-cardBg border border-cardBorder rounded-lg px-2 py-1 text-xs text-slate-300">
+                                        <option>Pass Rate %</option>
+                                    </select>
+                                </div>
+
+                                <div className="grid grid-cols-4 gap-2 mb-4 text-center">
+                                    <div className="p-2 rounded bg-cardBg border border-cardBorder"><span className="text-[10px] text-slate-400 block">RATA-RATA</span><b className="text-emerald-400 text-sm">99,87%</b></div>
+                                    <div className="p-2 rounded bg-cardBg border border-cardBorder"><span className="text-[10px] text-slate-400 block">TERENDAH</span><b className="text-rose-400 text-sm">99,47%</b></div>
+                                    <div className="p-2 rounded bg-cardBg border border-cardBorder"><span className="text-[10px] text-slate-400 block">TERTINGGI</span><b className="text-emerald-400 text-sm">100,00%</b></div>
+                                    <div className="p-2 rounded bg-cardBg border border-cardBorder"><span className="text-[10px] text-slate-400 block">TARGET</span><b className="text-amber-400 text-sm">99,80%</b></div>
+                                </div>
+
+                                {/* Custom SVG Line Chart */}
+                                <div className="h-44 relative flex items-end">
+                                    <svg className="w-full h-full overflow-visible" viewBox="0 0 500 150">
+                                        <line x1="0" y1="100" x2="500" y2="100" stroke="#f59e0b" strokeDasharray="4" strokeWidth="1" />
+                                        <path d="M 0,90 Q 100,60 200,80 T 350,20 T 500,10" fill="none" stroke="#10b981" strokeWidth="3" />
+                                        <circle cx="200" cy="80" r="4" fill="#10b981"/>
+                                        <circle cx="350" cy="20" r="4" fill="#10b981"/>
+                                        <circle cx="500" cy="10" r="4" fill="#10b981"/>
+                                    </svg>
+                                </div>
+                                <div className="flex justify-between text-[10px] text-slate-500 mt-2">
+                                    <span>31 Jul</span><span>01 Agu</span><span>10 Agu</span><span>15 Agu</span><span>20 Agu</span><span>25 Agu</span>
+                                </div>
+                            </div>
+
+                            {/* Top 3 Issues */}
+                            <div className="dashboard-card p-5 flex flex-col justify-between">
+                                <div>
+                                    <h3 className="font-bold text-white text-sm mb-1">Top 3 Issues</h3>
+                                    <p className="text-xs text-slate-400 mb-4">Kategori defect penyumbang terbesar</p>
+
+                                    <div className="space-y-4">
+                                        <div className="space-y-1">
+                                            <div className="flex justify-between text-xs">
+                                                <span className="font-semibold text-white">1. Peel Off Size Label</span>
+                                                <span className="font-bold text-rose-400">57</span>
+                                            </div>
+                                            <p className="text-[10px] text-slate-500">12,6% dari total temuan</p>
+                                            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden"><div className="bg-rose-500 h-full w-[85%]"></div></div>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <div className="flex justify-between text-xs">
+                                                <span className="font-semibold text-white">2. Outsole Wrinkles</span>
+                                                <span className="font-bold text-amber-400">52</span>
+                                            </div>
+                                            <p className="text-[10px] text-slate-500">11,5% dari total temuan</p>
+                                            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden"><div className="bg-amber-400 h-full w-[70%]"></div></div>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <div className="flex justify-between text-xs">
+                                                <span className="font-semibold text-white">3. Overcementing</span>
+                                                <span className="font-bold text-indigo-400">51</span>
+                                            </div>
+                                            <p className="text-[10px] text-slate-500">11,2% dari total temuan</p>
+                                            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden"><div className="bg-indigo-500 h-full w-[65%]"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex justify-between items-center mt-4">
+                                    <span>KONTRIBUSI 3 TERATAS:</span>
+                                    <b className="text-sm font-bold text-rose-400">35,2%</b>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* SECTION 3: INSPECTOR PERFORMANCE, DEFECTIVE RATE, RELIABILITY */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {/* Inspector Performance */}
+                            <div className="dashboard-card p-4">
+                                <h3 className="font-bold text-white text-xs mb-1">Beban & Kinerja Inspector</h3>
+                                <p className="text-[10px] text-slate-400 mb-4">Jumlah PO diperiksa dan pass rate masing-masing inspector</p>
+                                <div className="space-y-3 text-xs">
+                                    <div className="p-2.5 rounded bg-cardBg border border-cardBorder flex justify-between items-center">
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-xl font-bold text-accentCyan">C</span>
+                                            <div>
+                                                <p className="font-semibold text-white">Inspector C — 15 PO <span className="text-[10px] text-slate-400">(60%)</span></p>
+                                                <p className="text-[10px] text-slate-500">1.913 sample · defect rate 3,9%</p>
+                                            </div>
+                                        </div>
+                                        <span className="font-bold text-amber-400">73%<br/><span className="text-[9px] font-normal text-slate-400">pass rate</span></span>
+                                    </div>
+                                    <div className="p-2.5 rounded bg-cardBg border border-cardBorder flex justify-between items-center">
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-xl font-bold text-accentPurple">O</span>
+                                            <div>
+                                                <p className="font-semibold text-white">Inspector O — 8 PO <span className="text-[10px] text-slate-400">(32%)</span></p>
+                                                <p className="text-[10px] text-slate-500">982 sample · defect rate 3,8%</p>
+                                            </div>
+                                        </div>
+                                        <span className="font-bold text-amber-400">75%<br/><span className="text-[9px] font-normal text-slate-400">pass rate</span></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Defective Rate */}
+                            <div className="dashboard-card p-4 flex flex-col justify-between">
+                                <div>
+                                    <h3 className="font-bold text-white text-xs mb-1">Defective Rate</h3>
+                                    <p className="text-[10px] text-slate-400 mb-3">Final Inspection vs temuan In-line</p>
+                                    <div className="grid grid-cols-2 gap-2 text-xs">
+                                        <div>
+                                            <span className="text-[10px] text-slate-400">DEFECTIVE RATE FI</span>
+                                            <h4 className="text-xl font-bold text-rose-400 mt-1">4,12%</h4>
+                                            <p className="text-[9px] text-slate-500">126 defect dari 3.061 pasang sample</p>
+                                        </div>
+                                        <div>
+                                            <span className="text-[10px] text-slate-400">DEFECTIVE RATE INLINE</span>
+                                            <h4 className="text-xl font-bold text-amber-400 mt-1">14,83%</h4>
+                                            <p className="text-[9px] text-slate-500">454 temuan in-line dari 3.061 sample</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex mt-3">
+                                    <div className="bg-rose-500 h-full w-[30%]"></div>
+                                    <div className="bg-amber-400 h-full w-[70%]"></div>
+                                </div>
+                            </div>
+
+                            {/* Production Reliability */}
+                            <div className="dashboard-card p-4 flex flex-col justify-between">
+                                <div>
+                                    <h3 className="font-bold text-white text-xs mb-1">Production Reliability</h3>
+                                    <p className="text-[10px] text-slate-400 mb-2">Skor gabungan mutu, konsistensi, dan pemenuhan order</p>
+                                    <div className="space-y-2 text-[11px]">
+                                        <div className="flex justify-between"><span>FI pass rate (bobot 40%)</span><b className="text-white">76,0%</b></div>
+                                        <div className="flex justify-between"><span>First time right (SI) (bobot 30%)</span><b className="text-white">64,0%</b></div>
+                                        <div className="flex justify-between"><span>Rata-rata fulfillment</span><b className="text-white">86,2%</b></div>
+                                    </div>
+                                </div>
+                                <div className="p-2 rounded bg-cardBg border border-cardBorder text-center">
+                                    <span className="text-[10px] text-slate-400">SKOR RELIABILITY: </span>
+                                    <b className="text-accentCyan font-mono text-sm">75,5 / 100</b>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* BREAKDOWN ORDER TITLE */}
+                        <div className="flex items-center gap-2 pt-4">
+                            <span className="text-xs font-bold tracking-wider text-accentCyan">BREAKDOWN ORDER</span>
+                            <div className="flex-1 h-px bg-cardBorder"></div>
+                        </div>
+
+                        {/* SECTION 4: PARETO DEFECT & FACTORY DEFECT MATRIX */}
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {/* Pareto Chart */}
+                            <div className="lg:col-span-2 dashboard-card p-5">
+                                <h3 className="font-bold text-white text-sm">Pareto Defect — 14 Kategori</h3>
+                                <p className="text-xs text-slate-400 mb-6">Garis kuning = kumulatif. Kategori di kiri garis 80% adalah prioritas perbaikan.</p>
+                                
+                                <div className="h-48 flex items-end gap-1.5 pb-2 border-b border-cardBorder">
+                                    {[
+                                        { label: 'Peel Off Size Label', val: 57 },
+                                        { label: 'Outsole Wrinkles', val: 52 },
+                                        { label: 'Overcementing', val: 51 },
+                                        { label: 'Broken Stitch', val: 47 },
+                                        { label: 'Cleanliness', val: 46 },
+                                        { label: 'Trimming Outsole', val: 46 },
+                                        { label: 'Upper Wrinkle', val: 42 },
+                                        { label: 'Others', val: 40 },
+                                        { label: 'Bonding', val: 35 },
+                                        { label: 'Component R/L', val: 31 }
+                                    ].map((item, idx) => (
+                                        <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
+                                            <span className="text-[9px] text-slate-400 mb-1">{item.val}</span>
+                                            <div 
+                                                style={{ height: `${(item.val / 60) * 100}%` }}
+                                                className={`w-full rounded-t ${idx < 7 ? 'bg-gradient-to-t from-accentPurple to-accentPink' : 'bg-slate-700'}`}
+                                            ></div>
+                                            <span className="text-[8px] text-slate-500 truncate w-full text-center mt-2 transform -rotate-45">{item.label}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Defect per Factory & Line */}
+                            <div className="dashboard-card p-5">
+                                <h3 className="font-bold text-white text-sm mb-1">Defect per Factory & Line</h3>
+                                <p className="text-xs text-slate-400 mb-4">Warna = defect rate in-line</p>
+
+                                <table className="w-full text-xs text-center">
+                                    <thead>
+                                        <tr className="text-slate-500 border-b border-cardBorder">
+                                            <th className="text-left pb-2">FACTORY</th>
+                                            <th className="pb-2">LINE 1</th>
+                                            <th className="pb-2">LINE 2</th>
+                                            <th className="pb-2">LINE 3</th>
+                                            <th className="pb-2">LINE 4</th>
+                                            <th className="pb-2">TOTAL</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-cardBorder">
+                                        <tr>
+                                            <td className="text-left py-3 font-semibold text-white">Factory A<br/><span className="text-[10px] text-slate-500">13 PO</span></td>
+                                            <td><span className="px-2 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold">3,3%</span></td>
+                                            <td><span className="px-2 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold">21,0%</span></td>
+                                            <td><span className="px-2 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold">17,8%</span></td>
+                                            <td className="text-slate-600">-</td>
+                                            <td className="font-bold text-white">11,5%</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="text-left py-3 font-semibold text-white">Factory B<br/><span className="text-[10px] text-slate-500">12 PO</span></td>
+                                            <td><span className="px-2 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold">23,6%</span></td>
+                                            <td className="text-slate-600">-</td>
+                                            <td><span className="px-2 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold">17,8%</span></td>
+                                            <td><span className="px-2 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold">20,7%</span></td>
+                                            <td className="font-bold text-white">20,0%</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* SECTION 5: BREAKDOWN PER MARKET & MODEL */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            {/* Per Market */}
+                            <div className="dashboard-card p-5">
+                                <h3 className="font-bold text-white text-sm">Per Market</h3>
+                                <p className="text-xs text-slate-400 mb-4">Volume order, balance, dan mutu tiap pasar tujuan</p>
+                                <div className="space-y-3 text-xs">
+                                    {[
+                                        { market: 'CANADA', val: '21.381 prs', pct: '85%' },
+                                        { market: 'GERMANY', val: '19.172 prs', pct: '85%' },
+                                        { market: 'UK', val: '17.143 prs', pct: '88%' },
+                                        { market: 'AUSTRALIA', val: '15.829 prs', pct: '86%' },
+                                        { market: 'USA', val: '15.300 prs', pct: '88%' }
+                                    ].map((m, i) => (
+                                        <div key={i} className="space-y-1">
+                                            <div className="flex justify-between font-semibold">
+                                                <span className="text-white">{m.market}</span>
+                                                <span className="text-amber-400">{m.val} · {m.pct}</span>
+                                            </div>
+                                            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                                                <div className="bg-gradient-to-r from-accentCyan to-accentPurple h-full" style={{ width: m.pct }}></div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Per Model & Mode Pengiriman */}
+                            <div className="dashboard-card p-5 flex flex-col justify-between">
+                                <div>
+                                    <h3 className="font-bold text-white text-sm">Per Model</h3>
+                                    <p className="text-xs text-slate-400 mb-4">Perbandingan style ZAZA / ZIZI / ZUZU / ZEZE</p>
+
+                                    <table className="w-full text-xs text-left mb-4">
+                                        <thead>
+                                            <tr className="text-slate-500 border-b border-cardBorder">
+                                                <th className="pb-2">MODEL</th>
+                                                <th className="pb-2">PO</th>
+                                                <th className="pb-2">ORDER</th>
+                                                <th className="pb-2">BALANCE</th>
+                                                <th className="pb-2">PASS</th>
+                                                <th className="pb-2 text-right">DEFECT FI</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-cardBorder">
+                                            <tr><td className="py-2 font-bold text-white">ZAZA</td><td>7</td><td>28.448</td><td className="text-amber-400">4.011</td><td><span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">86%</span></td><td className="text-right text-rose-400 font-bold">5,0%</td></tr>
+                                            <tr><td className="py-2 font-bold text-white">ZEZE</td><td>6</td><td>23.976</td><td className="text-amber-400">4.005</td><td><span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">67%</span></td><td className="text-right text-rose-400 font-bold">5,3%</td></tr>
+                                            <tr><td className="py-2 font-bold text-white">ZIZI</td><td>6</td><td>25.482</td><td className="text-amber-400">3.305</td><td><span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">83%</span></td><td className="text-right text-rose-400 font-bold">3,0%</td></tr>
+                                            <tr><td className="py-2 font-bold text-white">ZUZU</td><td>6</td><td>25.905</td><td className="text-amber-400">3.419</td><td><span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">67%</span></td><td className="text-right text-rose-400 font-bold">3,3%</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div>
+                                    <span className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">MODE PENGIRIMAN</span>
+                                    <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex mb-2">
+                                        <div className="bg-accentCyan h-full w-[70%]"></div>
+                                        <div className="bg-accentPurple h-full w-[30%]"></div>
+                                    </div>
+                                    <div className="flex justify-between text-[11px] text-slate-400">
+                                        <span>• SEA · 72.682 prs · 17 PO</span>
+                                        <span>• AIR · 31.129 prs · 8 PO</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* SECTION 6: PO YANG PERLU PERHATIAN */}
+                        <div className="dashboard-card p-5">
+                            <h3 className="font-bold text-white text-sm mb-1">PO yang perlu perhatian</h3>
+                            <p className="text-xs text-slate-400 mb-4">Skor risiko dari sisa balance, defect rate, hasil FI, dan sisa hari menuju XFD</p>
+
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-xs text-left">
+                                    <thead>
+                                        <tr className="text-slate-500 border-b border-cardBorder uppercase">
+                                            <th className="py-2">ORDER</th>
+                                            <th className="py-2">CUST. PO</th>
+                                            <th className="py-2">FACTORY/LINE</th>
+                                            <th className="py-2">MODEL</th>
+                                            <th className="py-2">BALANCE</th>
+                                            <th className="py-2">FULFILL</th>
+                                            <th className="py-2">DEFECT FI</th>
+                                            <th className="py-2">FI</th>
+                                            <th className="py-2">XFD</th>
+                                            <th className="py-2 text-right">SKOR</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-cardBorder font-mono">
+                                        {[
+                                            { order: 'ODF26041048', po: 'P0380056642', fac: 'B / 4', model: 'ZUZU', bal: 812, ful: '83%', def: '1,0%', fi: 'FAIL', xfd: '18 hr lewat', score: 71 },
+                                            { order: 'ODF26041049', po: 'P0380056643', fac: 'B / 4', model: 'ZEZE', bal: 849, ful: '83%', def: '6,1%', fi: 'FAIL', xfd: '17 hr lewat', score: 71 },
+                                            { order: 'ODF26041045', po: 'P0380056639', fac: 'B / 3', model: 'ZEZE', bal: 701, ful: '84%', def: '5,4%', fi: 'FAIL', xfd: '3 hr lewat', score: 70 },
+                                            { order: 'ODF26041046', po: 'P0380056640', fac: 'B / 3', model: 'ZAZA', bal: 739, ful: '84%', def: '0,0%', fi: 'FAIL', xfd: '2 hr lagi', score: 65 }
+                                        ].map((row, i) => (
+                                            <tr key={i} className="hover:bg-slate-800/30">
+                                                <td className="py-2.5 text-accentCyan font-bold">{row.order}</td>
+                                                <td className="text-slate-400">{row.po}</td>
+                                                <td className="text-slate-300 font-sans">{row.fac}</td>
+                                                <td className="text-white font-sans font-bold">{row.model}</td>
+                                                <td className="text-amber-400">{row.bal}</td>
+                                                <td className="text-slate-300">{row.ful}</td>
+                                                <td className="text-rose-400">{row.def}</td>
+                                                <td><span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold text-[10px]">FAIL</span></td>
+                                                <td className="text-rose-400 font-sans">{row.xfd}</td>
+                                                <td className="text-right"><span className="p-1 rounded bg-rose-500/20 text-rose-400 font-bold">{row.score}</span></td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* SECTION 7: FULL INSPECTION DATABASE TABLE */}
+                        <div className="dashboard-card p-5 space-y-4">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                <div>
+                                    <h3 className="font-bold text-white text-sm">Tabel Inspeksi Database</h3>
+                                    <p className="text-xs text-slate-400">Klik judul kolom untuk mengurutkan</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <input 
+                                        type="text" 
+                                        placeholder="Cari PO / order / style..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="bg-cardBg border border-cardBorder rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-accentCyan"
+                                    />
+                                    <button onClick={exportCSV} className="bg-cardBg border border-cardBorder hover:bg-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                                        <i data-lucide="download" className="w-3.5 h-3.5"></i> Unduh CSV
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-xs text-left">
+                                    <thead>
+                                        <tr className="text-slate-500 border-b border-cardBorder uppercase">
+                                            <th className="py-2">FAC</th>
+                                            <th className="py-2">LINE</th>
+                                            <th className="py-2">MARKET</th>
+                                            <th className="py-2">REG</th>
+                                            <th className="py-2">ORDER NO ▲</th>
+                                            <th className="py-2">CUST. PO</th>
+                                            <th className="py-2">MODEL</th>
+                                            <th className="py-2 text-right">QTY ORDER</th>
+                                            <th className="py-2 text-right">INVENTORY</th>
+                                            <th className="py-2 text-right">BALANCE</th>
+                                            <th className="py-2 text-center">%</th>
+                                            <th className="py-2 text-center">RESULT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-cardBorder font-mono">
+                                        {data.slice(0, 10).map((r, i) => (
+                                            <tr key={i} className="hover:bg-slate-800/40">
+                                                <td className="py-2.5 font-sans font-bold text-white">{r.FAC}</td>
+                                                <td className="font-sans">{r.LINE}</td>
+                                                <td className="font-sans">{r.MARKET}</td>
+                                                <td className="font-sans">{r.REG}</td>
+                                                <td className="text-accentCyan">{r['ORDER NO']}</td>
+                                                <td className="text-slate-400">{r['CUST. PO']}</td>
+                                                <td className="font-sans font-bold text-white">{r.MODEL}</td>
+                                                <td className="text-right">{Number(r['QTY ORDER'] || 0).toLocaleString()}</td>
+                                                <td className="text-right text-emerald-400">{Number(r['INVENTORY'] || 0).toLocaleString()}</td>
+                                                <td className="text-right text-amber-400">{Number(r['BALANCE'] || 0).toLocaleString()}</td>
+                                                <td className="text-center text-emerald-400 font-sans">91%</td>
+                                                <td className="text-center font-sans">
+                                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${String(r['ACTUAL FI']).toUpperCase() === 'PASS' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}`}>
+                                                        {r['ACTUAL FI'] || 'PASS'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Dashboard />);
+    </script>
+</body>
+</html>
